@@ -102,11 +102,8 @@ export const CheckoutPage: React.FC = () => {
         dbUpdated: true,
         order,
       };
-      // Chuyển đến trang chi tiết đơn hàng
-      navigate(`/order-history/${order.orderId}`, {
-        state: { order },
-      });
 
+      // Chuyển sang trang kết quả thanh toán / đặt hàng thành công
       navigate("/payment/result", { state: resultState });
     } catch (err) {
       setError(

@@ -219,13 +219,27 @@ export const PaymentResultPage: React.FC = () => {
                 <div className="payment-result-actions">
                     {result.success ? (
                         <>
-                            <button
-                                type="button"
-                                className="result-btn-primary"
-                                onClick={() => navigate("/order-history")}
-                            >
-                                Xem lịch sử đơn hàng
-                            </button>
+                            {result.order ? (
+                                <button
+                                    type="button"
+                                    className="result-btn-primary"
+                                    onClick={() =>
+                                        navigate(`/order-history/${result.order?.orderId}`, {
+                                            state: { order: result.order },
+                                        })
+                                    }
+                                >
+                                    Xem chi tiết đơn hàng
+                                </button>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className="result-btn-primary"
+                                    onClick={() => navigate("/order-history")}
+                                >
+                                    Xem lịch sử đơn hàng
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 className="result-btn-secondary"
