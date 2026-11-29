@@ -51,6 +51,7 @@ export default function ProductList() {
     const navigate = useNavigate();
 
     const [products, setProducts] = useState<Product[]>([]);
+    const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
     // Trang hiện tại - backend dùng page bắt đầu từ 0
     const [currentPage, setCurrentPage] = useState(0);
@@ -768,6 +769,17 @@ export default function ProductList() {
                                         {/* Actions */}
                                         <td>
                                             <button
+                                                className="btn-view"
+                                                onClick={() =>
+                                                    setSelectedProduct(product)
+                                                }
+                                                title="Xem chi tiết sản phẩm và biến thể"
+                                                style={{ marginRight: "6px" }}
+                                            >
+                                                Xem
+                                            </button>
+
+                                            <button
                                                 className="btn-edit"
                                                 onClick={() =>
                                                     navigate(
@@ -799,6 +811,227 @@ export default function ProductList() {
 
             {/* PAGINATION */}
             {renderPagination()}
+
+            {/* PRODUCT DETAIL MODAL */}
+            {selectedProduct && (
+                <div
+                    className="admin-modal-overlay"
+                    onClick={() => setSelectedProduct(null)}
+                >
+                    <div
+                        className="admin-modal"
+                        style={{ maxWidth: "750px", width: "95%" }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="admin-modal-header">
+                            <h2>Chi tiết sản phẩm #{selectedProduct.id}</h2>
+                            <button onClick={() => setSelectedProduct(null)}>×</button>
+                        </div>
+
+                        {/* Thông tin cơ bản */}
+                        <div
+                            style={{
+                                display: "flex",
+                                gap: "20px",
+                                marginBottom: "20px",
+                                alignItems: "flex-start",
+                            }}
+                        >
+                            <img
+                                src={
+                                    selectedProduct.image
+                                        ? selectedProduct.image.startsWith("http")
+                                            ? selectedProduct.image
+                                            : `http://localhost:8080/uploads/${selectedProduct.image}`
+                                        : "https://placehold.co/120x120?text=No+Image"
+                                }
+                                alt={selectedProduct.name}
+                                style={{
+                                    width: "120px",
+                                    height: "120px",
+                                    objectFit: "cover",
+                                    borderRadius: "8px",
+                                    border: "1px solid #e5e7eb",
+                                    flexShrink: 0,
+                                }}
+                            />
+                            <div style={{ flex: 1, lineHeight: "1.8" }}>
+                                <h3
+                                    style={{
+                                        margin: "0 0 8px 0",
+                                        fontSize: "18px",
+                                        fontWeight: 600,
+                                        color: "#111827",
+                                    }}
+                                >
+                                    {selectedProduct.name}
+                                </h3>
+                                <div
+                                    style={{
+                                        display: "grid",
+                                        gridTemplateColumns: "1fr 1fr",
+                                        gap: "6px 16px",
+                                        fontSize: "14px",
+                                    }}
+                                >
+                                    <div>
+                                        <strong>Danh mục:</strong> {selectedProduct.categoryName || "Chưa có"}
+                                    </div>
+                                    <div>
+                                        <strong>Thương hiệu:</strong> {selectedProduct.brandName || "Chưa có"}
+                                    </div>
+                                    <div>
+                                        <strong>Nhà cung cấp:</strong> {selectedProduct.supplierName || "Chưa có"}
+                                    </div>
+                                    <div>
+                                        <strong>Giá niêm yết:</strong>{" "}
+                                        <span style={{ color: "#ef4444", fontWeight: 600 }}>
+                                            {selectedProduct.price.toLocaleString("vi-VN")} đ
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <strong>Tổng tồn kho:</strong> {selectedProduct.stock}
+                                    </div>
+                                    <div>
+                                        <strong>Trạng thái:</strong>{" "}
+                                        {selectedProduct.status === 0 ? (
+                                            <span style={{ color: "green", fontWeight: 500 }}>Đang bán</span>
+                                        ) : (
+                                            <span style={{ color: "red", fontWeight: 500 }}>Ngừng bán</span>
+                                        )}
+                                    </div>
+                                    <div>
+                                        <strong>Lượt xem:</strong> {selectedProduct.viewer || 0}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {selectedProduct.description && (
+                            <div
+                                style={{
+                                    background: "#f9fafb",
+                                    padding: "12px 16px",
+                                    borderRadius: "8px",
+                                    marginBottom: "20px",
+                                    fontSize: "14px",
+                                    color: "#4b5563",
+                                }}
+                            >
+                                <strong style={{ color: "#1f2937" }}>Mô tả sản phẩm:</strong>
+                                <p style={{ margin: "4px 0 0 0", whiteSpace: "pre-line" }}>
+                                    {selectedProduct.description}
+                                </p>
+                            </div>
+                        )}
+
+                        {/* Danh sách biến thể (SKU) */}
+                        <div style={{ marginTop: "10px" }}>
+                            <h4
+                                style={{
+                                    fontSize: "15px",
+                                    fontWeight: 600,
+                                    marginBottom: "10px",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "space-between",
+                                }}
+                            >
+                                <span>Danh sách biến thể (SKU)</span>
+                                <span
+                                    style={{
+                                        fontSize: "13px",
+                                        fontWeight: 400,
+                                        color: "#6b7280",
+                                    }}
+                                >
+                                    Tổng số: {selectedProduct.variants?.length || 0} biến thể
+                                </span>
+                            </h4>
+
+                            {selectedProduct.variants && selectedProduct.variants.length > 0 ? (
+                                <div style={{ overflowX: "auto" }}>
+                                    <table
+                                        className="admin-table"
+                                        style={{ width: "100%", fontSize: "13px", margin: 0 }}
+                                    >
+                                        <thead>
+                                            <tr>
+                                                <th>Mã SKU</th>
+                                                <th>Màu sắc</th>
+                                                <th>Kích thước</th>
+                                                <th>Giá biến thể</th>
+                                                <th>Tồn kho</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {selectedProduct.variants.map((v) => (
+                                                <tr key={v.id}>
+                                                    <td style={{ fontFamily: "monospace", fontWeight: 600 }}>
+                                                        {v.sku || `SKU-${v.id}`}
+                                                    </td>
+                                                    <td>{v.colorName || "Mặc định"}</td>
+                                                    <td>{v.sizeName || "Mặc định"}</td>
+                                                    <td style={{ fontWeight: 500 }}>
+                                                        {v.price != null
+                                                            ? `${v.price.toLocaleString("vi-VN")} đ`
+                                                            : `${selectedProduct.price.toLocaleString("vi-VN")} đ`}
+                                                    </td>
+                                                    <td>
+                                                        <span
+                                                            style={{
+                                                                color: v.stockQuantity > 0 ? "#16a34a" : "#dc2626",
+                                                                fontWeight: 600,
+                                                            }}
+                                                        >
+                                                            {v.stockQuantity}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            ) : (
+                                <div
+                                    style={{
+                                        padding: "16px",
+                                        background: "#f9fafb",
+                                        textAlign: "center",
+                                        borderRadius: "6px",
+                                        color: "#6b7280",
+                                        fontSize: "14px",
+                                    }}
+                                >
+                                    Sản phẩm này chưa được thiết lập biến thể màu sắc / kích thước.
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Modal Footer */}
+                        <div className="admin-modal-footer" style={{ marginTop: "24px" }}>
+                            <button
+                                type="button"
+                                className="btn-edit"
+                                onClick={() => {
+                                    const id = selectedProduct.id;
+                                    setSelectedProduct(null);
+                                    navigate(`/admin/products/${id}/edit`);
+                                }}
+                            >
+                                Chỉnh sửa sản phẩm
+                            </button>
+                            <button
+                                type="button"
+                                className="btn-view"
+                                onClick={() => setSelectedProduct(null)}
+                            >
+                                Đóng
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
