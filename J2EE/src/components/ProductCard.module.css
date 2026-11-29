@@ -105,22 +105,24 @@
 /* Style cho Nút Xem chi tiết */
 .detailButton {
   width: 100%;
-  padding: 8px;
-  margin-bottom: 8px;
-  background-color: #ffffff;
-  color: #333333;
-  border: 1px solid #d0d0d0;
-  border-radius: 6px;
+  padding: 10px 14px;
+  background-color: var(--color-primary, #f04d26);
+  color: #ffffff;
+  border: 1px solid transparent;
+  border-radius: 7px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  font-weight: 600;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.95rem;
   transition: all 0.2s ease;
+  margin-top: 4px;
 }
 
 .detailButton:hover {
-  border-color: #f04d26;
-  color: #f04d26;
+  background-color: var(--color-primary-dark, #d83d18);
+  color: #ffffff;
+  transform: translateY(-1px);
 }

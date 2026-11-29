@@ -1,12 +1,11 @@
 
 import React, { useState } from 'react';
 import type { Product } from '../types/Product';
-import { useCart } from '../context/CartContext';
 import { useFavourite } from '../context/FavouriteContext';
 import { useAuth } from './Auth/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { FiShoppingCart, FiEye, FiHeart } from 'react-icons/fi';
+import { FiEye, FiHeart } from 'react-icons/fi';
 import { FaHeart } from 'react-icons/fa';
 import styles from './ProductCard.module.css';
 
@@ -15,47 +14,18 @@ interface ProductCardProps {
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
-  const { addToCart } = useCart();
   const { isFavourite, toggleFavourite } = useFavourite();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
   const isWishlisted = isFavourite(product.id);
   const [togglingWishlist, setTogglingWishlist] = useState(false);
-  const [addingToCart, setAddingToCart] = useState(false);
 
   const isOutOfStock = product.inStock <= 0;
 
   // XEM CHI TIẾT
   const handleViewDetail = () => {
     navigate(`/product/${product.id}`);
-  };
-
-  // THÊM VÀO GIỎ HÀNG
-  const handleAddToCart = async () => {
-    if (!isAuthenticated) {
-      toast.info('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng.');
-      navigate('/login');
-      return;
-    }
-
-    if (isOutOfStock) {
-      toast.warning('Sản phẩm đã hết hàng.');
-      return;
-    }
-
-    try {
-      setAddingToCart(true);
-
-      await addToCart(product);
-
-      toast.success('Thêm sản phẩm vào giỏ hàng thành công!');
-    } catch (error) {
-      console.error('Lỗi thêm giỏ hàng:', error);
-      toast.error('Không thể thêm sản phẩm vào giỏ hàng.');
-    } finally {
-      setAddingToCart(false);
-    }
   };
 
   // YÊU THÍCH
@@ -156,22 +126,6 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       >
         <FiEye aria-hidden="true" />
         Xem chi tiết
-      </button>
-
-      {/* THÊM GIỎ HÀNG */}
-      <button
-        className={styles.button}
-        type="button"
-        onClick={handleAddToCart}
-        disabled={isOutOfStock || addingToCart}
-      >
-        <FiShoppingCart aria-hidden="true" />
-
-        {addingToCart
-          ? 'Đang thêm...'
-          : isOutOfStock
-            ? 'Hết hàng'
-            : 'Thêm vào giỏ hàng'}
       </button>
     </article>
   );
