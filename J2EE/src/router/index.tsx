@@ -18,6 +18,8 @@ import OrderHistoryPage from '../pages/private/OrderHistoryPage';
 import ProfilePage from '../pages/private/ProfilePage';
 import FavouritePage from '../pages/private/FavouritePage';
 import OrderDetailPage from '../pages/private/OrderDetailPage';
+import PaymentGatewayPage from '../pages/private/PaymentGatewayPage';
+import PaymentResultPage from '../pages/private/PaymentResultPage';
 
 // ADMIN ROUTES
 import { adminRoutes } from './AdminRoute';
@@ -57,6 +59,16 @@ export const router = createBrowserRouter([
         element: <RegisterPage />,
       },
 
+      // Trang kết quả thanh toán (Mock & VNPay return)
+      {
+        path: 'payment/result',
+        element: <PaymentResultPage />,
+      },
+      {
+        path: 'payment/vnpay-return',
+        element: <PaymentResultPage />,
+      },
+
       // Các trang yêu cầu đăng nhập
       {
         element: <ProtectedRoute />,
@@ -68,6 +80,10 @@ export const router = createBrowserRouter([
           {
             path: 'checkout',
             element: <CheckoutPage />,
+          },
+          {
+            path: 'payment/gateway',
+            element: <PaymentGatewayPage />,
           },
           {
             path: 'order-history',
