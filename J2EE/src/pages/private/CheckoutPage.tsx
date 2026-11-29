@@ -29,9 +29,9 @@ export const CheckoutPage: React.FC = () => {
 
   const isAddressValid = Boolean(
     address.trim() &&
-      recipientProvince.trim() &&
-      recipientDistrict.trim() &&
-      recipientWard.trim()
+    recipientProvince.trim() &&
+    recipientDistrict.trim() &&
+    recipientWard.trim()
   );
 
   const validateShippingInfo = (): boolean => {
@@ -102,6 +102,10 @@ export const CheckoutPage: React.FC = () => {
         dbUpdated: true,
         order,
       };
+      // Chuyển đến trang chi tiết đơn hàng
+      navigate(`/order-history/${order.orderId}`, {
+        state: { order },
+      });
 
       navigate("/payment/result", { state: resultState });
     } catch (err) {
