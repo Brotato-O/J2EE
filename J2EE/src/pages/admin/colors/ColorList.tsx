@@ -73,7 +73,10 @@ export default function ColorList() {
             }
 
             setColors(result.data.content || []);
-            setPage(result.data.page_no);          // 0-based
+            // Backend trả page_no = 1-based (page.getNumber() + 1)
+            const currentP =
+                result.data.page_no > 0 ? result.data.page_no - 1 : 0;
+            setPage(currentP);
             setTotalPages(result.data.total_pages);
             setTotalElements(result.data.total_elements);
         } catch (err) {
@@ -161,18 +164,18 @@ export default function ColorList() {
                 { method: "DELETE", headers: getAuthHeaders() }
             );
 
-            const result = await response.json();
+            const result = await response.json().catch(() => null);
 
             if (!response.ok) {
-                throw new Error(result.message || "Xóa thất bại");
+                throw new Error(result?.message || "Xóa thất bại");
             }
 
             alert("Xóa màu thành công!");
 
             if (colors.length === 1 && page > 0) {
-                fetchColors(page - 1);
+                await fetchColors(page - 1);
             } else {
-                fetchColors(page);
+                await fetchColors(page);
             }
         } catch (err) {
             alert(err instanceof Error ? err.message : "Có lỗi xảy ra khi xóa");

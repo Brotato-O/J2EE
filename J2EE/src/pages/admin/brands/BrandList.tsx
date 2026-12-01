@@ -174,7 +174,12 @@ export default function BrandList() {
 
             alert(isEdit ? "Cập nhật thương hiệu thành công!" : "Thêm thương hiệu mới thành công!");
             handleCloseModal();
-            fetchBrands(page, pageSize);
+            if (!isEdit) {
+                setSearchTerm("");
+                await fetchBrands(0, pageSize);
+            } else {
+                await fetchBrands(page, pageSize);
+            }
         } catch (err) {
             alert(err instanceof Error ? err.message : "Đã xảy ra lỗi khi lưu");
         } finally {
@@ -204,7 +209,11 @@ export default function BrandList() {
             }
 
             alert("Xóa thương hiệu thành công!");
-            fetchBrands(page, pageSize);
+            if (brands.length === 1 && page > 0) {
+                await fetchBrands(page - 1, pageSize);
+            } else {
+                await fetchBrands(page, pageSize);
+            }
         } catch (err) {
             alert(err instanceof Error ? err.message : "Không thể xóa thương hiệu");
         }
