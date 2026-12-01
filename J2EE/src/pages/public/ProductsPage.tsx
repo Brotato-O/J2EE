@@ -12,10 +12,14 @@ const optionsFrom = (values: (string | null | undefined)[]) =>
   [...new Set(values.filter((v): v is string => !!v && !!v.trim()))]
     .sort((a, b) => a.localeCompare(b, 'vi'))
     .map(value => ({ label: value, value }));
-const colorsOf = (item: CatalogItem) => item.metadata.colorNames ??
-  item.metadata.details?.map(d => d.colorName).filter((v): v is string => !!v) ?? [];
-const sizesOf = (item: CatalogItem) => item.metadata.sizeNames ??
-  item.metadata.details?.map(d => d.sizeName).filter((v): v is string => !!v) ?? [];
+const colorsOf = (item: CatalogItem) =>
+  (item.metadata.variants ?? item.product.variants ?? [])
+    .map(v => v.colorName)
+    .filter((v): v is string => !!v);
+const sizesOf = (item: CatalogItem) =>
+  (item.metadata.variants ?? item.product.variants ?? [])
+    .map(v => v.sizeName)
+    .filter((v): v is string => !!v);
 function priceMatches(price: number, selected: string[]) {
   return !selected.length || selected.some(value => {
     switch (value) {
