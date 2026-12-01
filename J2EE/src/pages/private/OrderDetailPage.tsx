@@ -5,6 +5,7 @@ import OrderTimeline from "./OrderDetailPage/OrderTimeline";
 import OrderShippingPayment from "./OrderDetailPage/OrderShippingPayment";
 import OrderProducts from "./OrderDetailPage/OrderProducts";
 import { getMyOrderDetailApi, type OrderResponse } from "../../api/orderApi";
+import { formatOrderDate } from "../../utils/dateHelper";
 
 interface OrderDetailPageProps {
   onBack?: () => void;
@@ -69,10 +70,7 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ onBack }) => {
               </span>
               <span className="divider-dot">•</span>
               <span>
-                Ngày đặt:{" "}
-                {order.orderDate
-                  ? new Date(order.orderDate).toLocaleDateString("vi-VN")
-                  : "--"}
+                Ngày đặt: {formatOrderDate(order.orderDate)}
               </span>
             </div>
           )}

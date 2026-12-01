@@ -1,4 +1,5 @@
 import type { OrderResponse } from "../../../types/Order";
+import { formatOrderDate } from "../../../utils/dateHelper";
 
 interface Props {
   order: OrderResponse;
@@ -24,7 +25,7 @@ function OrderTimeline({ order }: Props) {
         </h2>
         <p className="text-muted" style={{ margin: 0 }}>
           Đơn hàng #{order.orderId} đã được hủy vào ngày{" "}
-          {order.orderDate ? new Date(order.orderDate).toLocaleDateString("vi-VN") : ""}.
+          {formatOrderDate(order.orderDate)}.
         </p>
       </div>
     );
@@ -35,9 +36,7 @@ function OrderTimeline({ order }: Props) {
   );
 
   const currentStep = statusOrder >= 0 ? statusOrder : 0;
-  const orderDate = order.orderDate
-    ? new Date(order.orderDate).toLocaleString("vi-VN")
-    : "--";
+  const orderDate = formatOrderDate(order.orderDate);
 
   return (
     <div className="detail-card timeline-card">

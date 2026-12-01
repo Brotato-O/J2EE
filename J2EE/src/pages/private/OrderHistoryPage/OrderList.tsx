@@ -4,6 +4,7 @@ import {
     getMyOrdersApi,
     type OrderResponse,
 } from '../../../api/orderApi';
+import { formatOrderDate } from '../../../utils/dateHelper';
 
 interface OrderListProps {
     activeTab: string;
@@ -35,18 +36,24 @@ const getStatusText = (status: string): string => {
     const value = status.toUpperCase();
 
     switch (value) {
+        case 'NEW':
         case 'PENDING':
             return 'Chờ xác nhận';
         case 'CONFIRMED':
             return 'Đã xác nhận';
+        case 'PACKING':
         case 'PROCESSING':
-            return 'Đang xử lý';
+            return 'Đang đóng gói';
         case 'SHIPPING':
         case 'SHIPPED':
             return 'Đang giao hàng';
         case 'DELIVERED':
         case 'COMPLETED':
             return 'Giao hàng thành công';
+        case 'DELIVERY_FAILED':
+            return 'Giao hàng thất bại';
+        case 'RETURNED':
+            return 'Đã hoàn hàng';
         case 'CANCELLED':
         case 'CANCELED':
             return 'Đã hủy';
@@ -59,9 +66,7 @@ const formatPrice = (price: number) => {
     return Number(price ?? 0).toLocaleString('vi-VN') + ' đ';
 };
 
-const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString('vi-VN');
-};
+const formatDate = (date: string) => formatOrderDate(date);
 
 function OrderList({ activeTab }: OrderListProps) {
     const navigate = useNavigate();
