@@ -281,8 +281,9 @@ export const PaymentGatewayPage: React.FC = () => {
                                 <div className="gateway-type-tabs">
                                     <button
                                         type="button"
-                                        className={`gateway-type-tab ${cardType === "ATM" ? "active" : ""
-                                            }`}
+                                        className={`gateway-type-tab ${
+                                            cardType === "ATM" ? "active" : ""
+                                        }`}
                                         onClick={() => handleCardTypeChange("ATM")}
                                     >
                                         <strong>Thẻ ATM nội địa</strong>
@@ -290,8 +291,9 @@ export const PaymentGatewayPage: React.FC = () => {
                                     </button>
                                     <button
                                         type="button"
-                                        className={`gateway-type-tab ${cardType === "INTERNATIONAL" ? "active" : ""
-                                            }`}
+                                        className={`gateway-type-tab ${
+                                            cardType === "INTERNATIONAL" ? "active" : ""
+                                        }`}
                                         onClick={() =>
                                             handleCardTypeChange("INTERNATIONAL")
                                         }
@@ -311,8 +313,9 @@ export const PaymentGatewayPage: React.FC = () => {
                                 <div className="gateway-type-tabs">
                                     <button
                                         type="button"
-                                        className={`gateway-type-tab ${momoSource === "MOMO_WALLET" ? "active" : ""
-                                            }`}
+                                        className={`gateway-type-tab ${
+                                            momoSource === "MOMO_WALLET" ? "active" : ""
+                                        }`}
                                         onClick={() => setMomoSource("MOMO_WALLET")}
                                     >
                                         <strong>Số dư Ví MoMo</strong>
@@ -320,10 +323,11 @@ export const PaymentGatewayPage: React.FC = () => {
                                     </button>
                                     <button
                                         type="button"
-                                        className={`gateway-type-tab ${momoSource === "MOMO_LINKED_BANK"
+                                        className={`gateway-type-tab ${
+                                            momoSource === "MOMO_LINKED_BANK"
                                                 ? "active"
                                                 : ""
-                                            }`}
+                                        }`}
                                         onClick={() =>
                                             setMomoSource("MOMO_LINKED_BANK")
                                         }
@@ -339,32 +343,33 @@ export const PaymentGatewayPage: React.FC = () => {
                             provider === "VIETQR" ||
                             (provider === "MOMO" &&
                                 momoSource === "MOMO_LINKED_BANK")) && (
-                                <section className="gateway-section">
-                                    <h2 className="gateway-step-title">
-                                        {provider === "VIETQR"
-                                            ? "1. Chọn ngân hàng chuyển khoản"
-                                            : "2. Chọn ngân hàng"}
-                                    </h2>
-                                    <div className="bank-grid">
-                                        {MOCK_BANKS.map((bank) => (
-                                            <button
-                                                key={bank.code}
-                                                type="button"
-                                                className={`bank-item ${selectedBank === bank.code
-                                                        ? "selected"
-                                                        : ""
-                                                    }`}
-                                                onClick={() => setSelectedBank(bank.code)}
-                                            >
-                                                <span className="bank-code">{bank.code}</span>
-                                                <span className="bank-name">
-                                                    {bank.shortName}
-                                                </span>
-                                            </button>
-                                        ))}
-                                    </div>
-                                </section>
-                            )}
+                            <section className="gateway-section">
+                                <h2 className="gateway-step-title">
+                                    {provider === "VIETQR"
+                                        ? "1. Chọn ngân hàng chuyển khoản"
+                                        : "2. Chọn ngân hàng"}
+                                </h2>
+                                <div className="bank-grid">
+                                    {MOCK_BANKS.map((bank) => (
+                                        <button
+                                            key={bank.code}
+                                            type="button"
+                                            className={`bank-item ${
+                                                selectedBank === bank.code
+                                                    ? "selected"
+                                                    : ""
+                                            }`}
+                                            onClick={() => setSelectedBank(bank.code)}
+                                        >
+                                            <span className="bank-code">{bank.code}</span>
+                                            <span className="bank-name">
+                                                {bank.shortName}
+                                            </span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </section>
+                        )}
 
                         <section className="gateway-section">
                             <div className="gateway-step-header">
