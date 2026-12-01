@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 interface User {
     id: number;
@@ -25,11 +25,11 @@ interface UserResponse {
 }
 
 export default function UserList() {
-    const [users, setUsers] = useState<User[]>([]);
+    const [allUsers, setAllUsers] = useState<User[]>([]);
+    const [searchTerm, setSearchTerm] = useState("");
 
     const [page, setPage] = useState(0);
-    const [totalPages, setTotalPages] = useState(0);
-    const [totalElements, setTotalElements] = useState(0);
+    const pageSize = 20;
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -51,25 +51,20 @@ export default function UserList() {
     });
 
     // =========================
-    // LẤY DANH SÁCH USER
+    // LẤY TOÀN BỘ DANH SÁCH USER (HỖ TRỢ TÌM KIẾM XUYÊN TRANG)
     // =========================
-    const fetchUsers = async (pageNumber: number) => {
+    const fetchUsers = async () => {
         try {
             setLoading(true);
             setError("");
 
             const token = localStorage.getItem("adminToken");
 
-            console.log("Token:", token);
-
             if (!token) {
                 throw new Error("Không tìm thấy token đăng nhập");
             }
 
-            const url =
-                `http://localhost:8080/api/v1/users?page=${pageNumber}&size=20`;
-
-            console.log("Calling:", url);
+            const url = `http://localhost:8080/api/v1/users?page=0&size=1000`;
 
             const response = await fetch(url, {
                 method: "GET",
@@ -79,11 +74,7 @@ export default function UserList() {
                 },
             });
 
-            console.log("HTTP status:", response.status);
-
-            const result = await response.json();
-
-            console.log("Backend response:", result);
+            const result: UserResponse = await response.json();
 
             if (!response.ok) {
                 throw new Error(
@@ -92,11 +83,7 @@ export default function UserList() {
                 );
             }
 
-            setUsers(result.data.content);
-            setPage(result.data.page_no);
-            setTotalPages(result.data.total_pages);
-            setTotalElements(result.data.total_elements);
-
+            setAllUsers(result.data?.content || []);
         } catch (err) {
             console.error("Lỗi lấy danh sách user:", err);
 
@@ -110,8 +97,38 @@ export default function UserList() {
         }
     };
 
+    // =========================
+    // LỌC THEO TÊN, EMAIL, SĐT & PHÂN TRANG
+    // =========================
+    const filteredUsers = useMemo(() => {
+        const keyword = searchTerm.trim().toLowerCase();
+        if (!keyword) return allUsers;
+
+        return allUsers.filter((u) => {
+            const nameMatch = (u.name || "").toLowerCase().includes(keyword);
+            const emailMatch = (u.email || "").toLowerCase().includes(keyword);
+            const phoneMatch = (u.phone || "").toLowerCase().includes(keyword);
+            return nameMatch || emailMatch || phoneMatch;
+        });
+    }, [allUsers, searchTerm]);
+
+    const totalElements = filteredUsers.length;
+    const totalPages = Math.ceil(totalElements / pageSize);
+    const safePage = totalPages > 0 ? Math.min(page, totalPages - 1) : 0;
+
+    const users = useMemo(() => {
+        const start = safePage * pageSize;
+        return filteredUsers.slice(start, start + pageSize);
+    }, [filteredUsers, safePage]);
+
     useEffect(() => {
-        fetchUsers(0);
+        if (page !== safePage) {
+            setPage(safePage);
+        }
+    }, [page, safePage]);
+
+    useEffect(() => {
+        fetchUsers();
     }, []);
 
     // =========================
@@ -217,7 +234,7 @@ export default function UserList() {
             setEditingUser(null);
 
             // Load lại danh sách
-            fetchUsers(page);
+            await fetchUsers();
         } catch (err) {
             console.error(err);
 
@@ -237,7 +254,7 @@ export default function UserList() {
             return;
         }
 
-        fetchUsers(newPage);
+        setPage(newPage);
     };
 
     // =========================
@@ -278,9 +295,79 @@ export default function UserList() {
                     <h1>Quản lý người dùng</h1>
 
                     <p>
-                        Tổng số người dùng:{" "}
-                        <strong>{totalElements}</strong>
+                        {searchTerm.trim() ? (
+                            <>
+                                Tìm thấy <strong>{totalElements}</strong> /{" "}
+                                {allUsers.length} người dùng
+                            </>
+                        ) : (
+                            <>
+                                Tổng số người dùng:{" "}
+                                <strong>{totalElements}</strong>
+                            </>
+                        )}
                     </p>
+                </div>
+            </div>
+
+            {/* ================= THANH TÌM KIẾM ================= */}
+            <div
+                style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "12px",
+                    marginBottom: "16px",
+                }}
+            >
+                <div
+                    style={{
+                        position: "relative",
+                        flex: "1",
+                        minWidth: "260px",
+                        maxWidth: "420px",
+                    }}
+                >
+                    <input
+                        type="text"
+                        placeholder="🔍 Tìm theo tên, email hoặc số điện thoại..."
+                        value={searchTerm}
+                        onChange={(e) => {
+                            setSearchTerm(e.target.value);
+                            setPage(0);
+                        }}
+                        style={{
+                            width: "100%",
+                            padding: "8px 34px 8px 12px",
+                            borderRadius: "6px",
+                            border: "1px solid #d1d5db",
+                            fontSize: "14px",
+                            boxSizing: "border-box",
+                        }}
+                    />
+                    {searchTerm && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchTerm("");
+                                setPage(0);
+                            }}
+                            title="Xóa từ khóa"
+                            style={{
+                                position: "absolute",
+                                right: "8px",
+                                top: "50%",
+                                transform: "translateY(-50%)",
+                                border: "none",
+                                background: "transparent",
+                                color: "#6b7280",
+                                cursor: "pointer",
+                                fontSize: "16px",
+                                lineHeight: 1,
+                            }}
+                        >
+                            ×
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -303,8 +390,10 @@ export default function UserList() {
                     <tbody>
                         {users.length === 0 ? (
                             <tr>
-                                <td colSpan={8}>
-                                    Không có người dùng
+                                <td colSpan={8} style={{ textAlign: "center", padding: "24px" }}>
+                                    {searchTerm.trim()
+                                        ? `Không tìm thấy người dùng khớp với "${searchTerm.trim()}"`
+                                        : "Không có người dùng"}
                                 </td>
                             </tr>
                         ) : (
@@ -375,26 +464,28 @@ export default function UserList() {
             </div>
 
             {/* ================= PAGINATION ================= */}
-            <div className="admin-pagination">
-                <button
-                    disabled={page === 0}
-                    onClick={() => handlePageChange(page - 1)}
-                >
-                    ← Trước
-                </button>
+            {totalPages > 1 && (
+                <div className="admin-pagination">
+                    <button
+                        disabled={safePage === 0}
+                        onClick={() => handlePageChange(safePage - 1)}
+                    >
+                        ← Trước
+                    </button>
 
-                <span>
-                    Trang <strong>{page + 1}</strong> /{" "}
-                    <strong>{totalPages}</strong>
-                </span>
+                    <span>
+                        Trang <strong>{safePage + 1}</strong> /{" "}
+                        <strong>{totalPages}</strong>
+                    </span>
 
-                <button
-                    disabled={page === totalPages - 1}
-                    onClick={() => handlePageChange(page + 1)}
-                >
-                    Sau →
-                </button>
-            </div>
+                    <button
+                        disabled={safePage >= totalPages - 1}
+                        onClick={() => handlePageChange(safePage + 1)}
+                    >
+                        Sau →
+                    </button>
+                </div>
+            )}
 
             {/* ================= VIEW MODAL ================= */}
             {selectedUser && (

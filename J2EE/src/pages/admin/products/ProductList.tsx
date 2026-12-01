@@ -1,5 +1,6 @@
 import {
     useEffect,
+    useMemo,
     useState,
     type ChangeEvent,
 } from "react";
@@ -60,42 +61,27 @@ const getTotalStock = (product: Product): number => {
 export default function ProductList() {
     const navigate = useNavigate();
 
-    const [products, setProducts] = useState<Product[]>([]);
+    const [allProducts, setAllProducts] = useState<Product[]>([]);
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+    const [searchTerm, setSearchTerm] = useState("");
 
-    // Trang hiện tại - backend dùng page bắt đầu từ 0
+    // Trang hiện tại (0-based)
     const [currentPage, setCurrentPage] = useState(0);
 
     // Số sản phẩm / trang
     const [pageSize, setPageSize] = useState(10);
 
-    // Tổng số trang
-    const [totalPages, setTotalPages] = useState(0);
-
-    // Tổng số sản phẩm
-    const [totalElements, setTotalElements] = useState(0);
-
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
     // =========================
-    // LẤY DANH SÁCH SẢN PHẨM
+    // LẤY TOÀN BỘ DANH SÁCH SẢN PHẨM (HỖ TRỢ TÌM KIẾM XUYÊN TRANG)
     // =========================
 
-    const fetchProducts = async (
-        page: number = currentPage,
-        size: number = pageSize
-    ) => {
+    const fetchProducts = async () => {
         try {
             setLoading(true);
             setError("");
-
-            console.log(
-                "Đang lấy trang:",
-                page + 1,
-                "size:",
-                size
-            );
 
             const token = localStorage.getItem("adminToken");
             const tokenType =
@@ -110,7 +96,7 @@ export default function ProductList() {
             }
 
             const response = await fetch(
-                `http://localhost:8080/api/v1/products?page=${page}&size=${size}&sort=id,desc`,
+                `http://localhost:8080/api/v1/products?page=0&size=1000&sort=id,desc`,
                 {
                     headers,
                 }
@@ -124,8 +110,6 @@ export default function ProductList() {
             const result: ProductApiResponse =
                 await response.json();
 
-            console.log("Products API:", result);
-
             if (result.code !== 200) {
                 throw new Error(
                     result.message ||
@@ -133,25 +117,7 @@ export default function ProductList() {
                 );
             }
 
-            setProducts(result.data.content || []);
-
-            // Backend response page_no bắt đầu từ 1
-            // Frontend currentPage bắt đầu từ 0
-            setCurrentPage(
-                result.data.page_no - 1
-            );
-
-            setTotalPages(
-                result.data.total_pages
-            );
-
-            setTotalElements(
-                result.data.total_elements
-            );
-
-            setPageSize(
-                result.data.page_size
-            );
+            setAllProducts(result.data.content || []);
         } catch (err) {
             console.error(
                 "Lỗi lấy sản phẩm:",
@@ -167,12 +133,44 @@ export default function ProductList() {
             setLoading(false);
         }
     };
+
+    // =========================
+    // LỌC THEO TÊN HOẶC ID & PHÂN TRANG TRÊN KẾT QUẢ LỌC
+    // =========================
+
+    const filteredProducts = useMemo(() => {
+        const keyword = searchTerm.trim().toLowerCase();
+        if (!keyword) return allProducts;
+
+        return allProducts.filter(
+            (p) =>
+                p.name.toLowerCase().includes(keyword) ||
+                String(p.id).includes(keyword)
+        );
+    }, [allProducts, searchTerm]);
+
+    const totalElements = filteredProducts.length;
+    const totalPages = Math.ceil(totalElements / pageSize);
+    const safePage =
+        totalPages > 0 ? Math.min(currentPage, totalPages - 1) : 0;
+
+    const products = useMemo(() => {
+        const start = safePage * pageSize;
+        return filteredProducts.slice(start, start + pageSize);
+    }, [filteredProducts, safePage, pageSize]);
+
+    useEffect(() => {
+        if (currentPage !== safePage) {
+            setCurrentPage(safePage);
+        }
+    }, [currentPage, safePage]);
+
     // =========================
     // LOAD TRANG ĐẦU
     // =========================
 
     useEffect(() => {
-        fetchProducts(0, pageSize);
+        fetchProducts();
     }, []);
 
     // =========================
@@ -188,7 +186,7 @@ export default function ProductList() {
             return;
         }
 
-        fetchProducts(page, pageSize);
+        setCurrentPage(page);
     };
 
     // =========================
@@ -203,7 +201,7 @@ export default function ProductList() {
         setPageSize(newSize);
 
         // Đổi số lượng -> về trang đầu
-        fetchProducts(0, newSize);
+        setCurrentPage(0);
     };
 
     // =========================
@@ -211,7 +209,7 @@ export default function ProductList() {
     // =========================
 
     const handleDelete = async (id: number) => {
-        const product = products.find(
+        const product = allProducts.find(
             (p) => p.id === id
         );
 
@@ -253,23 +251,7 @@ export default function ProductList() {
             }
 
             alert("Xóa sản phẩm thành công!");
-
-            // Nếu xóa sản phẩm cuối cùng của trang
-            // thì quay về trang trước
-            if (
-                products.length === 1 &&
-                currentPage > 0
-            ) {
-                fetchProducts(
-                    currentPage - 1,
-                    pageSize
-                );
-            } else {
-                fetchProducts(
-                    currentPage,
-                    pageSize
-                );
-            }
+            await fetchProducts();
         } catch (err) {
             console.error(
                 "Lỗi xóa sản phẩm:",
@@ -537,12 +519,7 @@ export default function ProductList() {
 
                         <button
                             className="btn-add"
-                            onClick={() =>
-                                fetchProducts(
-                                    currentPage,
-                                    pageSize
-                                )
-                            }
+                            onClick={() => fetchProducts()}
                         >
                             Thử lại
                         </button>
@@ -574,18 +551,90 @@ export default function ProductList() {
                 </button>
             </div>
 
-            {/* THÔNG TIN PHÂN TRANG */}
+            {/* THANH TÌM KIẾM & THÔNG TIN PHÂN TRANG */}
             <div
                 style={{
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: "12px",
                     marginBottom: "15px",
                 }}
             >
-                <div>
-                    Tổng số sản phẩm:{" "}
-                    <strong>{totalElements}</strong>
+                <div
+                    style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "14px",
+                        flexWrap: "wrap",
+                        flex: 1,
+                    }}
+                >
+                    <div
+                        style={{
+                            position: "relative",
+                            flex: "1",
+                            minWidth: "240px",
+                            maxWidth: "380px",
+                        }}
+                    >
+                        <input
+                            type="text"
+                            placeholder="🔍 Tìm sản phẩm theo tên hoặc ID..."
+                            value={searchTerm}
+                            onChange={(e) => {
+                                setSearchTerm(e.target.value);
+                                setCurrentPage(0);
+                            }}
+                            style={{
+                                width: "100%",
+                                padding: "8px 34px 8px 12px",
+                                borderRadius: "6px",
+                                border: "1px solid #d1d5db",
+                                fontSize: "14px",
+                                boxSizing: "border-box",
+                            }}
+                        />
+                        {searchTerm && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSearchTerm("");
+                                    setCurrentPage(0);
+                                }}
+                                title="Xóa từ khóa"
+                                style={{
+                                    position: "absolute",
+                                    right: "8px",
+                                    top: "50%",
+                                    transform: "translateY(-50%)",
+                                    border: "none",
+                                    background: "transparent",
+                                    color: "#6b7280",
+                                    cursor: "pointer",
+                                    fontSize: "16px",
+                                    lineHeight: 1,
+                                }}
+                            >
+                                ×
+                            </button>
+                        )}
+                    </div>
+
+                    <div style={{ fontSize: "14px", color: "#374151" }}>
+                        {searchTerm.trim() ? (
+                            <>
+                                Tìm thấy <strong>{totalElements}</strong> /{" "}
+                                {allProducts.length} sản phẩm
+                            </>
+                        ) : (
+                            <>
+                                Tổng số sản phẩm:{" "}
+                                <strong>{totalElements}</strong>
+                            </>
+                        )}
+                    </div>
                 </div>
 
                 <div
@@ -659,7 +708,9 @@ export default function ProductList() {
                                         padding: "30px",
                                     }}
                                 >
-                                    Chưa có sản phẩm
+                                    {searchTerm.trim()
+                                        ? `Không tìm thấy sản phẩm khớp với "${searchTerm.trim()}"`
+                                        : "Chưa có sản phẩm"}
                                 </td>
                             </tr>
                         ) : (
