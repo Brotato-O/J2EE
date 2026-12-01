@@ -119,6 +119,24 @@ export const createMomoPaymentApi = async (
     return response.json();
 };
 
+// POST /api/v1/payments/orders/{orderId}/confirm
+export const confirmPaymentApi = async (
+    orderId: number
+): Promise<PaymentQrResponse> => {
+    const response = await fetch(`${API_URL}/orders/${orderId}/confirm`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+    });
+
+    if (!response.ok) {
+        throw new Error(
+            await parseErrorMessage(response, "Không thể xác nhận và đối soát thanh toán")
+        );
+    }
+
+    return response.json();
+};
+
 // GET /api/v1/payments/webhooks/vnpay
 export const verifyVnpayReturnApi = async (
     queryString: string

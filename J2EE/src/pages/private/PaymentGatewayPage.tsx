@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { createOrderApi } from "../../api/orderApi";
+import { createOrderApi, getMyOrderDetailApi } from "../../api/orderApi";
 import {
+    confirmPaymentApi,
     createMomoPaymentApi,
     createVietQrPaymentApi,
     createVnpayPaymentApi,
@@ -149,21 +150,36 @@ export const PaymentGatewayPage: React.FC = () => {
                 paymentMethod: provider,
             });
 
-            // 2. Kết nối backend PaymentController / PaymentServiceImpl
+            // 2. Khởi tạo giao dịch thanh toán ở Backend
             let backendPayment: PaymentQrResponse | null = null;
-            try {
-                if (provider === "VNPAY") {
-                    backendPayment = await createVnpayPaymentApi(order.orderId);
-                } else if (provider === "VIETQR") {
-                    backendPayment = await createVietQrPaymentApi(order.orderId);
-                } else if (provider === "MOMO") {
-                    backendPayment = await createMomoPaymentApi(order.orderId);
-                }
-            } catch {
-                backendPayment = null;
+            if (provider === "VNPAY") {
+                backendPayment = await createVnpayPaymentApi(order.orderId);
+            } else if (provider === "VIETQR") {
+                backendPayment = await createVietQrPaymentApi(order.orderId);
+            } else if (provider === "MOMO") {
+                backendPayment = await createMomoPaymentApi(order.orderId);
             }
 
-            // 3. Đồng bộ lại giỏ hàng phía frontend sau khi DB đã cập nhật
+            // Nếu VNPAY thật (Sandbox/Production) trả về URL chuyển hướng -> redirect thẳng sang cổng VNPay
+            if (
+                provider === "VNPAY" &&
+                backendPayment?.paymentUrl &&
+                /^https?:\/\//i.test(backendPayment.paymentUrl)
+            ) {
+                await refreshCart().catch(() => undefined);
+                window.location.href = backendPayment.paymentUrl;
+                return;
+            }
+
+            // 3. Đối soát xác nhận thanh toán thành công trên Backend (Payment = SUCCESS, Order = CONFIRMED, tự động tạo vận đơn GHN)
+            backendPayment = await confirmPaymentApi(order.orderId);
+
+            // Tải lại đơn hàng mới nhất sau khi đối soát & tạo vận đơn
+            const updatedOrder = await getMyOrderDetailApi(order.orderId).catch(
+                () => order
+            );
+
+            // 4. Đồng bộ lại giỏ hàng phía frontend sau khi DB đã cập nhật
             await refreshCart().catch(() => undefined);
 
             const selectedBankInfo = MOCK_BANKS.find(
@@ -185,7 +201,7 @@ export const PaymentGatewayPage: React.FC = () => {
             const resultState: PaymentResultState = {
                 success: true,
                 paymentMethod: provider,
-                amount: order.totalPrice,
+                amount: updatedOrder.totalPrice,
                 transactionReference:
                     backendPayment?.transactionReference || transactionReference,
                 providerTransactionNo:
@@ -193,9 +209,9 @@ export const PaymentGatewayPage: React.FC = () => {
                     generateMockProviderTransactionNo(provider),
                 bankOrWallet: bankOrWalletLabel,
                 paidAt: new Date().toISOString(),
-                message: `Thanh toán qua ${provider} thành công! Đơn hàng #${order.orderId} đã được lưu vào hệ thống.`,
+                message: `Thanh toán qua ${provider} thành công và đã đối soát! Đơn hàng #${updatedOrder.orderId} đã được xác nhận và chuyển xử lý giao hàng.`,
                 dbUpdated: true,
-                order,
+                order: updatedOrder,
                 backendPayment,
             };
 
@@ -265,9 +281,8 @@ export const PaymentGatewayPage: React.FC = () => {
                                 <div className="gateway-type-tabs">
                                     <button
                                         type="button"
-                                        className={`gateway-type-tab ${
-                                            cardType === "ATM" ? "active" : ""
-                                        }`}
+                                        className={`gateway-type-tab ${cardType === "ATM" ? "active" : ""
+                                            }`}
                                         onClick={() => handleCardTypeChange("ATM")}
                                     >
                                         <strong>Thẻ ATM nội địa</strong>
@@ -275,9 +290,8 @@ export const PaymentGatewayPage: React.FC = () => {
                                     </button>
                                     <button
                                         type="button"
-                                        className={`gateway-type-tab ${
-                                            cardType === "INTERNATIONAL" ? "active" : ""
-                                        }`}
+                                        className={`gateway-type-tab ${cardType === "INTERNATIONAL" ? "active" : ""
+                                            }`}
                                         onClick={() =>
                                             handleCardTypeChange("INTERNATIONAL")
                                         }
@@ -297,9 +311,8 @@ export const PaymentGatewayPage: React.FC = () => {
                                 <div className="gateway-type-tabs">
                                     <button
                                         type="button"
-                                        className={`gateway-type-tab ${
-                                            momoSource === "MOMO_WALLET" ? "active" : ""
-                                        }`}
+                                        className={`gateway-type-tab ${momoSource === "MOMO_WALLET" ? "active" : ""
+                                            }`}
                                         onClick={() => setMomoSource("MOMO_WALLET")}
                                     >
                                         <strong>Số dư Ví MoMo</strong>
@@ -307,11 +320,10 @@ export const PaymentGatewayPage: React.FC = () => {
                                     </button>
                                     <button
                                         type="button"
-                                        className={`gateway-type-tab ${
-                                            momoSource === "MOMO_LINKED_BANK"
+                                        className={`gateway-type-tab ${momoSource === "MOMO_LINKED_BANK"
                                                 ? "active"
                                                 : ""
-                                        }`}
+                                            }`}
                                         onClick={() =>
                                             setMomoSource("MOMO_LINKED_BANK")
                                         }
@@ -327,33 +339,32 @@ export const PaymentGatewayPage: React.FC = () => {
                             provider === "VIETQR" ||
                             (provider === "MOMO" &&
                                 momoSource === "MOMO_LINKED_BANK")) && (
-                            <section className="gateway-section">
-                                <h2 className="gateway-step-title">
-                                    {provider === "VIETQR"
-                                        ? "1. Chọn ngân hàng chuyển khoản"
-                                        : "2. Chọn ngân hàng"}
-                                </h2>
-                                <div className="bank-grid">
-                                    {MOCK_BANKS.map((bank) => (
-                                        <button
-                                            key={bank.code}
-                                            type="button"
-                                            className={`bank-item ${
-                                                selectedBank === bank.code
-                                                    ? "selected"
-                                                    : ""
-                                            }`}
-                                            onClick={() => setSelectedBank(bank.code)}
-                                        >
-                                            <span className="bank-code">{bank.code}</span>
-                                            <span className="bank-name">
-                                                {bank.shortName}
-                                            </span>
-                                        </button>
-                                    ))}
-                                </div>
-                            </section>
-                        )}
+                                <section className="gateway-section">
+                                    <h2 className="gateway-step-title">
+                                        {provider === "VIETQR"
+                                            ? "1. Chọn ngân hàng chuyển khoản"
+                                            : "2. Chọn ngân hàng"}
+                                    </h2>
+                                    <div className="bank-grid">
+                                        {MOCK_BANKS.map((bank) => (
+                                            <button
+                                                key={bank.code}
+                                                type="button"
+                                                className={`bank-item ${selectedBank === bank.code
+                                                        ? "selected"
+                                                        : ""
+                                                    }`}
+                                                onClick={() => setSelectedBank(bank.code)}
+                                            >
+                                                <span className="bank-code">{bank.code}</span>
+                                                <span className="bank-name">
+                                                    {bank.shortName}
+                                                </span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </section>
+                            )}
 
                         <section className="gateway-section">
                             <div className="gateway-step-header">
