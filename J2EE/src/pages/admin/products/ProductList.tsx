@@ -47,6 +47,16 @@ interface ProductApiResponse {
     };
 }
 
+const getTotalStock = (product: Product): number => {
+    if (product.variants && product.variants.length > 0) {
+        return product.variants.reduce(
+            (sum, v) => sum + (Number(v.stockQuantity) || 0),
+            0
+        );
+    }
+    return product.stock ?? 0;
+};
+
 export default function ProductList() {
     const navigate = useNavigate();
 
@@ -737,9 +747,7 @@ export default function ProductList() {
 
                                         {/* Stock */}
                                         <td>
-                                            {
-                                                product.stock
-                                            }
+                                            {getTotalStock(product)}
                                         </td>
 
                                         {/* Status */}
@@ -890,7 +898,7 @@ export default function ProductList() {
                                         </span>
                                     </div>
                                     <div>
-                                        <strong>Tổng tồn kho:</strong> {selectedProduct.stock}
+                                        <strong>Tổng tồn kho:</strong> {getTotalStock(selectedProduct)}
                                     </div>
                                     <div>
                                         <strong>Trạng thái:</strong>{" "}

@@ -135,12 +135,23 @@ export default function EditProduct() {
 
                 const product = result.data;
 
+                const loadedVariants = (product.variants || []).map((variant) => ({
+                    ...variant,
+                    price: variant.price ?? product.price
+                }));
+                const initialTotalStock = loadedVariants.length > 0
+                    ? loadedVariants.reduce(
+                        (sum, v) => sum + (Number(v.stockQuantity) || 0),
+                        0
+                    )
+                    : product.stock;
+
                 // ==============================
                 // THÔNG TIN CƠ BẢN
                 // ==============================
                 setName(product.name);
                 setPrice(String(product.price));
-                setStock(String(product.stock));
+                setStock(String(initialTotalStock));
                 setDescription(product.description || "");
                 setImage(product.image || "");
 
@@ -157,12 +168,7 @@ export default function EditProduct() {
                 setBrandName(product.brandName || "");
                 setCategoryName(product.categoryName || "");
                 setSupplierName(product.supplierName || "");
-                setVariants(
-                    (product.variants || []).map((variant) => ({
-                        ...variant,
-                        price: variant.price ?? product.price
-                    }))
-                );
+                setVariants(loadedVariants);
 
                 // Tải danh sách màu sắc và kích thước để ánh xạ tên và tự động sinh SKU
                 const [colorRes, sizeRes] = await Promise.all([
@@ -290,7 +296,13 @@ export default function EditProduct() {
                     body: JSON.stringify({
                         name: name.trim(),
                         price: Number(price),
-                        stock: Number(stock),
+                        stock:
+                            variants.length > 0
+                                ? variants.reduce(
+                                    (sum, v) => sum + (Number(v.stockQuantity) || 0),
+                                    0
+                                )
+                                : Number(stock),
                         description: description.trim(),
                         image: image.trim(),
 
@@ -566,11 +578,17 @@ export default function EditProduct() {
                             type="number"
                             min="0"
                             value={stock}
-                            onChange={(e) =>
-                                setStock(e.target.value)
-                            }
-                            disabled={saving}
+                            readOnly
+                            disabled
+                            style={{
+                                backgroundColor: "#f3f4f6",
+                                cursor: "not-allowed",
+                                fontWeight: 600,
+                            }}
                         />
+                        <small style={{ color: "#6b7280", fontSize: "12px" }}>
+                            Tự động tính bằng tổng số lượng các biến thể bên dưới (không thể sửa tay).
+                        </small>
                     </div>
 
                     {/* HÌNH ẢNH */}

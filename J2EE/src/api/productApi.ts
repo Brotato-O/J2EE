@@ -47,7 +47,7 @@ export interface CatalogItem { product: Product; metadata: BackendProduct }
                     : `${BASE_URL}/${item.image.replace(/^\/+/, '')}`,
             shortDescription: item.description ?? '',
             price: item.price,
-            inStock: item.stock ?? totalVariantStock,
+            inStock: variants.length > 0 ? totalVariantStock : (item.stock ?? 0),
             variants,
         };
     };
