@@ -78,8 +78,8 @@ const RegisterPage: React.FC = () => {
 
         toast.error(
           fieldErrors ||
-          resData?.message ||
-          'Đăng ký thất bại. Vui lòng thử lại.'
+            resData?.message ||
+            'Đăng ký thất bại. Vui lòng thử lại.'
         );
       } else if (error instanceof Error) {
         toast.error(error.message);
