@@ -251,6 +251,26 @@ export default function EditProduct() {
             return;
         }
 
+        // Kiểm tra biến thể đã chọn màu sắc & kích thước và không bị trùng cặp màu + size
+        const variantKeys = new Set<string>();
+        for (let i = 0; i < variants.length; i++) {
+            const v = variants[i];
+            if (!v.colorId || v.colorId <= 0) {
+                alert(`Biến thể #${i + 1}: Vui lòng chọn màu sắc!`);
+                return;
+            }
+            if (!v.sizeId || v.sizeId <= 0) {
+                alert(`Biến thể #${i + 1}: Vui lòng chọn kích thước!`);
+                return;
+            }
+            const key = `${v.colorId}-${v.sizeId}`;
+            if (variantKeys.has(key)) {
+                alert(`Biến thể #${i + 1}: Trùng cặp Màu sắc và Kích thước với biến thể khác!`);
+                return;
+            }
+            variantKeys.add(key);
+        }
+
         try {
             setSaving(true);
 
@@ -714,12 +734,10 @@ export default function EditProduct() {
 
                                 <div className="variant-grid">
 
-                                    {/* COLOR ID */}
+                                    {/* MÀU SẮC */}
                                     <div className="form-group">
-                                        <label>Mã màu (Color ID)</label>
-                                        <input
-                                            type="number"
-                                            min="1"
+                                        <label>Màu sắc</label>
+                                        <select
                                             value={variant.colorId || ""}
                                             onChange={(e) =>
                                                 handleVariantChange(
@@ -729,18 +747,26 @@ export default function EditProduct() {
                                                 )
                                             }
                                             disabled={saving}
-                                        />
-                                        {variant.colorName && (
-                                            <small>Hiện tại: {variant.colorName}</small>
-                                        )}
+                                        >
+                                            <option value="">-- Chọn màu sắc --</option>
+                                            {variant.colorId > 0 &&
+                                                !colors.some((c) => c.id === variant.colorId) && (
+                                                    <option value={variant.colorId}>
+                                                        {variant.colorName || `Màu #${variant.colorId}`}
+                                                    </option>
+                                                )}
+                                            {colors.map((c) => (
+                                                <option key={c.id} value={c.id}>
+                                                    {c.name}
+                                                </option>
+                                            ))}
+                                        </select>
                                     </div>
 
-                                    {/* SIZE ID */}
+                                    {/* KÍCH THƯỚC */}
                                     <div className="form-group">
-                                        <label>Mã kích thước (Size ID)</label>
-                                        <input
-                                            type="number"
-                                            min="1"
+                                        <label>Kích thước</label>
+                                        <select
                                             value={variant.sizeId || ""}
                                             onChange={(e) =>
                                                 handleVariantChange(
@@ -750,10 +776,20 @@ export default function EditProduct() {
                                                 )
                                             }
                                             disabled={saving}
-                                        />
-                                        {variant.sizeName && (
-                                            <small>Hiện tại: {variant.sizeName}</small>
-                                        )}
+                                        >
+                                            <option value="">-- Chọn kích thước --</option>
+                                            {variant.sizeId > 0 &&
+                                                !sizes.some((s) => s.id === variant.sizeId) && (
+                                                    <option value={variant.sizeId}>
+                                                        {variant.sizeName || `Size #${variant.sizeId}`}
+                                                    </option>
+                                                )}
+                                            {sizes.map((s) => (
+                                                <option key={s.id} value={s.id}>
+                                                    {s.name}
+                                                </option>
+                                            ))}
+                                        </select>
                                     </div>
 
                                     {/* GIÁ BIẾN THỂ */}
