@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { createOrderApi, getMyOrderDetailApi } from "../../api/orderApi";
+import { toast } from "react-toastify";
+import { getMyOrderDetailApi, type OrderRequest } from "../../api/orderApi";
 import {
-    confirmPaymentApi,
-    createMomoPaymentApi,
-    createVietQrPaymentApi,
-    createVnpayPaymentApi,
+    checkoutAndConfirmPaymentApi,
+    initiateVnpayCheckoutApi,
     type PaymentQrResponse,
 } from "../../api/paymentApi";
 import { useCart } from "../../context/CartContext";
@@ -132,54 +131,57 @@ export const PaymentGatewayPage: React.FC = () => {
         return true;
     };
 
-    // Chỉ cập nhật database (Order, tồn kho, giỏ hàng, Payment) sau khi xác nhận thanh toán thành công
+    // Chỉ cập nhật database (Order, tồn kho, giỏ hàng, Payment) sau khi thanh toán thành công.
+    // Nếu hủy hoặc lỗi: quay về /cart, giỏ hàng giữ nguyên và KHÔNG tạo order trong DB.
     const handleConfirmPayment = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!validateForm() || isSubmitting) return;
+
+        // Kiểm tra OTP mô phỏng trước khi gọi bất kỳ API ghi DB nào
+        if (provider !== "VIETQR" && otp.trim() !== preset.sampleOtp) {
+            toast.error(
+                "Mã OTP không chính xác. Thanh toán thất bại, sản phẩm vẫn còn nguyên trong giỏ hàng."
+            );
+            navigate("/cart", { replace: true });
+            return;
+        }
+
+        const orderRequest: OrderRequest = {
+            address: pendingState.shippingInfo.address,
+            recipientProvince: pendingState.shippingInfo.recipientProvince,
+            recipientDistrict: pendingState.shippingInfo.recipientDistrict,
+            recipientWard: pendingState.shippingInfo.recipientWard,
+            paymentMethod: provider,
+        };
 
         try {
             setIsSubmitting(true);
             setError("");
 
-            // 1. Lưu đơn hàng vào database (trừ tồn kho & xóa giỏ hàng)
-            const order = await createOrderApi({
-                address: pendingState.shippingInfo.address,
-                recipientProvince: pendingState.shippingInfo.recipientProvince,
-                recipientDistrict: pendingState.shippingInfo.recipientDistrict,
-                recipientWard: pendingState.shippingInfo.recipientWard,
-                paymentMethod: provider,
-            });
-
-            // 2. Khởi tạo giao dịch thanh toán ở Backend
-            let backendPayment: PaymentQrResponse | null = null;
+            // Với VNPay: khởi tạo link VNPay TRƯỚC mà KHÔNG tạo Order hay xóa giỏ hàng.
+            // Nếu backend bật VNPay Sandbox/Production -> redirect thẳng sang VNPay.
+            // Khi hủy/lỗi trên VNPay, backend không tạo Order và chuyển về /cart.
             if (provider === "VNPAY") {
-                backendPayment = await createVnpayPaymentApi(order.orderId);
-            } else if (provider === "VIETQR") {
-                backendPayment = await createVietQrPaymentApi(order.orderId);
-            } else if (provider === "MOMO") {
-                backendPayment = await createMomoPaymentApi(order.orderId);
+                const vnpayInit = await initiateVnpayCheckoutApi(orderRequest);
+                if (
+                    vnpayInit?.paymentUrl &&
+                    /^https?:\/\//i.test(vnpayInit.paymentUrl)
+                ) {
+                    window.location.href = vnpayInit.paymentUrl;
+                    return;
+                }
             }
 
-            // Nếu VNPAY thật (Sandbox/Production) trả về URL chuyển hướng -> redirect thẳng sang cổng VNPay
-            if (
-                provider === "VNPAY" &&
-                backendPayment?.paymentUrl &&
-                /^https?:\/\//i.test(backendPayment.paymentUrl)
-            ) {
-                await refreshCart().catch(() => undefined);
-                window.location.href = backendPayment.paymentUrl;
-                return;
-            }
+            // Tạo đơn + thanh toán + đối soát trong 1 transaction nguyên tử ở Backend.
+            // Nếu có lỗi ở bất kỳ bước nào, DB rollback hoàn toàn (không tạo order, không mất giỏ).
+            const backendPayment: PaymentQrResponse =
+                await checkoutAndConfirmPaymentApi(orderRequest);
 
-            // 3. Đối soát xác nhận thanh toán thành công trên Backend (Payment = SUCCESS, Order = CONFIRMED, tự động tạo vận đơn GHN)
-            backendPayment = await confirmPaymentApi(order.orderId);
-
-            // Tải lại đơn hàng mới nhất sau khi đối soát & tạo vận đơn
-            const updatedOrder = await getMyOrderDetailApi(order.orderId).catch(
-                () => order
+            const updatedOrder = await getMyOrderDetailApi(
+                backendPayment.orderId
             );
 
-            // 4. Đồng bộ lại giỏ hàng phía frontend sau khi DB đã cập nhật
+            // Đồng bộ lại giỏ hàng phía frontend sau khi DB đã cập nhật thành công
             await refreshCart().catch(() => undefined);
 
             const selectedBankInfo = MOCK_BANKS.find(
@@ -201,7 +203,7 @@ export const PaymentGatewayPage: React.FC = () => {
             const resultState: PaymentResultState = {
                 success: true,
                 paymentMethod: provider,
-                amount: updatedOrder.totalPrice,
+                amount: order.totalPrice,
                 transactionReference:
                     backendPayment?.transactionReference || transactionReference,
                 providerTransactionNo:
@@ -209,37 +211,32 @@ export const PaymentGatewayPage: React.FC = () => {
                     generateMockProviderTransactionNo(provider),
                 bankOrWallet: bankOrWalletLabel,
                 paidAt: new Date().toISOString(),
-                message: `Thanh toán qua ${provider} thành công và đã đối soát! Đơn hàng #${updatedOrder.orderId} đã được xác nhận và chuyển xử lý giao hàng.`,
+                message: `Thanh toán qua ${provider} thành công! Đơn hàng #${order.orderId} đã được lưu vào hệ thống.`,
                 dbUpdated: true,
-                order: updatedOrder,
+                order,
                 backendPayment,
             };
 
             navigate("/payment/result", { state: resultState, replace: true });
         } catch (err) {
-            setError(
+            const msg =
                 err instanceof Error
                     ? err.message
-                    : "Không thể hoàn tất thanh toán. Vui lòng thử lại."
-            );
+                    : "Thanh toán thất bại. Vui lòng thử lại.";
+            await refreshCart().catch(() => undefined);
+            toast.error(`${msg} Sản phẩm vẫn còn nguyên trong giỏ hàng.`);
+            navigate("/cart", { replace: true });
         } finally {
             setIsSubmitting(false);
         }
     };
 
-    // Hủy thanh toán -> KHÔNG cập nhật database hay giỏ hàng
+    // Hủy thanh toán -> KHÔNG cập nhật database hay giỏ hàng, quay lại trang giỏ hàng
     const handleCancelPayment = () => {
-        const resultState: PaymentResultState = {
-            success: false,
-            paymentMethod: provider,
-            amount,
-            transactionReference,
-            paidAt: new Date().toISOString(),
-            message: `Bạn đã hủy giao dịch thanh toán qua ${provider}. Đơn hàng chưa được tạo và giỏ hàng của bạn vẫn được giữ nguyên.`,
-            dbUpdated: false,
-        };
-
-        navigate("/payment/result", { state: resultState, replace: true });
+        toast.warning(
+            `Bạn đã hủy thanh toán qua ${provider}. Sản phẩm vẫn còn nguyên trong giỏ hàng.`
+        );
+        navigate("/cart", { replace: true });
     };
 
     const providerClass = `provider-${provider.toLowerCase()}`;
@@ -281,9 +278,8 @@ export const PaymentGatewayPage: React.FC = () => {
                                 <div className="gateway-type-tabs">
                                     <button
                                         type="button"
-                                        className={`gateway-type-tab ${
-                                            cardType === "ATM" ? "active" : ""
-                                        }`}
+                                        className={`gateway-type-tab ${cardType === "ATM" ? "active" : ""
+                                            }`}
                                         onClick={() => handleCardTypeChange("ATM")}
                                     >
                                         <strong>Thẻ ATM nội địa</strong>
@@ -291,9 +287,8 @@ export const PaymentGatewayPage: React.FC = () => {
                                     </button>
                                     <button
                                         type="button"
-                                        className={`gateway-type-tab ${
-                                            cardType === "INTERNATIONAL" ? "active" : ""
-                                        }`}
+                                        className={`gateway-type-tab ${cardType === "INTERNATIONAL" ? "active" : ""
+                                            }`}
                                         onClick={() =>
                                             handleCardTypeChange("INTERNATIONAL")
                                         }
@@ -313,9 +308,8 @@ export const PaymentGatewayPage: React.FC = () => {
                                 <div className="gateway-type-tabs">
                                     <button
                                         type="button"
-                                        className={`gateway-type-tab ${
-                                            momoSource === "MOMO_WALLET" ? "active" : ""
-                                        }`}
+                                        className={`gateway-type-tab ${momoSource === "MOMO_WALLET" ? "active" : ""
+                                            }`}
                                         onClick={() => setMomoSource("MOMO_WALLET")}
                                     >
                                         <strong>Số dư Ví MoMo</strong>
@@ -323,11 +317,10 @@ export const PaymentGatewayPage: React.FC = () => {
                                     </button>
                                     <button
                                         type="button"
-                                        className={`gateway-type-tab ${
-                                            momoSource === "MOMO_LINKED_BANK"
-                                                ? "active"
-                                                : ""
-                                        }`}
+                                        className={`gateway-type-tab ${momoSource === "MOMO_LINKED_BANK"
+                                            ? "active"
+                                            : ""
+                                            }`}
                                         onClick={() =>
                                             setMomoSource("MOMO_LINKED_BANK")
                                         }
@@ -343,33 +336,32 @@ export const PaymentGatewayPage: React.FC = () => {
                             provider === "VIETQR" ||
                             (provider === "MOMO" &&
                                 momoSource === "MOMO_LINKED_BANK")) && (
-                            <section className="gateway-section">
-                                <h2 className="gateway-step-title">
-                                    {provider === "VIETQR"
-                                        ? "1. Chọn ngân hàng chuyển khoản"
-                                        : "2. Chọn ngân hàng"}
-                                </h2>
-                                <div className="bank-grid">
-                                    {MOCK_BANKS.map((bank) => (
-                                        <button
-                                            key={bank.code}
-                                            type="button"
-                                            className={`bank-item ${
-                                                selectedBank === bank.code
+                                <section className="gateway-section">
+                                    <h2 className="gateway-step-title">
+                                        {provider === "VIETQR"
+                                            ? "1. Chọn ngân hàng chuyển khoản"
+                                            : "2. Chọn ngân hàng"}
+                                    </h2>
+                                    <div className="bank-grid">
+                                        {MOCK_BANKS.map((bank) => (
+                                            <button
+                                                key={bank.code}
+                                                type="button"
+                                                className={`bank-item ${selectedBank === bank.code
                                                     ? "selected"
                                                     : ""
-                                            }`}
-                                            onClick={() => setSelectedBank(bank.code)}
-                                        >
-                                            <span className="bank-code">{bank.code}</span>
-                                            <span className="bank-name">
-                                                {bank.shortName}
-                                            </span>
-                                        </button>
-                                    ))}
-                                </div>
-                            </section>
-                        )}
+                                                    }`}
+                                                onClick={() => setSelectedBank(bank.code)}
+                                            >
+                                                <span className="bank-code">{bank.code}</span>
+                                                <span className="bank-name">
+                                                    {bank.shortName}
+                                                </span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </section>
+                            )}
 
                         <section className="gateway-section">
                             <div className="gateway-step-header">

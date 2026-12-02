@@ -1,3 +1,5 @@
+import type { OrderRequest } from "./orderApi";
+
 const API_URL = "http://localhost:8080/api/v1/payments";
 
 const getAuthHeaders = () => {
@@ -113,6 +115,44 @@ export const createMomoPaymentApi = async (
     if (!response.ok) {
         throw new Error(
             await parseErrorMessage(response, "Không thể khởi tạo thanh toán MoMo")
+        );
+    }
+
+    return response.json();
+};
+
+// POST /api/v1/payments/vnpay/initiate (chưa tạo Order trong DB, chưa xóa giỏ hàng)
+export const initiateVnpayCheckoutApi = async (
+    data: OrderRequest
+): Promise<PaymentQrResponse> => {
+    const response = await fetch(`${API_URL}/vnpay/initiate`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+        throw new Error(
+            await parseErrorMessage(response, "Không thể khởi tạo thanh toán VNPay")
+        );
+    }
+
+    return response.json();
+};
+
+// POST /api/v1/payments/checkout/confirm (tạo đơn + thanh toán + đối soát trong 1 transaction)
+export const checkoutAndConfirmPaymentApi = async (
+    data: OrderRequest
+): Promise<PaymentQrResponse> => {
+    const response = await fetch(`${API_URL}/checkout/confirm`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+        throw new Error(
+            await parseErrorMessage(response, "Thanh toán thất bại. Vui lòng thử lại.")
         );
     }
 

@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   FiArrowRight,
   FiMinus,
@@ -8,7 +8,7 @@ import {
   FiTrash2
 } from 'react-icons/fi';
 
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { toast } from 'react-toastify';
 import styles from './CartPage.module.css';
@@ -18,11 +18,31 @@ const CartPage: React.FC = () => {
     cart,
     removeFromCart,
     updateQuantity,
+    refreshCart,
     totalItems,
     totalPrice
   } = useCart();
 
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  // Thông báo khi quay lại giỏ hàng sau khi hủy / lỗi thanh toán
+  useEffect(() => {
+    const paymentError = searchParams.get('paymentError');
+    if (!paymentError) return;
+
+    refreshCart().catch(() => undefined);
+    if (paymentError === 'cancelled') {
+      toast.warning(
+        'Bạn đã hủy thanh toán. Sản phẩm vẫn còn nguyên trong giỏ hàng.'
+      );
+    } else {
+      toast.error(
+        'Thanh toán thất bại. Sản phẩm vẫn còn nguyên trong giỏ hàng và chưa tạo đơn hàng.'
+      );
+    }
+    navigate('/cart', { replace: true });
+  }, [searchParams, refreshCart, navigate]);
 
   // Định dạng tiền
   const formatPrice = (price: number | string | undefined | null) => {
