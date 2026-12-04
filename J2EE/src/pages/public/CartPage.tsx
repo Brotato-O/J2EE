@@ -31,6 +31,7 @@ const CartPage: React.FC = () => {
     const paymentError = searchParams.get('paymentError');
     if (!paymentError) return;
 
+    const detail = searchParams.get('detail');
     refreshCart().catch(() => undefined);
     if (paymentError === 'cancelled') {
       toast.warning(
@@ -38,7 +39,7 @@ const CartPage: React.FC = () => {
       );
     } else {
       toast.error(
-        'Thanh toán thất bại. Sản phẩm vẫn còn nguyên trong giỏ hàng và chưa tạo đơn hàng.'
+        `Thanh toán thất bại${detail ? ` (${detail})` : ''}. Sản phẩm vẫn còn nguyên trong giỏ hàng và chưa tạo đơn hàng.`
       );
     }
     navigate('/cart', { replace: true });
