@@ -1,20 +1,8 @@
 import React, { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import { toast } from 'react-toastify';
-import axiosClient from '../../config/axiosConfig';
+import { registerUserApi } from '../../api/authApi';
 import styles from './RegisterPage.module.css';
-
-interface RegisterResponse {
-  code?: number;
-  message?: string;
-  data?: {
-    userId?: number;
-    name?: string;
-    email?: string;
-    token?: string;
-  };
-}
 
 const RegisterPage: React.FC = () => {
   const [name, setName] = useState('');
@@ -53,7 +41,7 @@ const RegisterPage: React.FC = () => {
     try {
       setLoading(true);
 
-      await axiosClient.post<RegisterResponse>('api/v1/auth/register', {
+      await registerUserApi({
         name: trimmedName,
         email: trimmedEmail,
         password,
@@ -66,22 +54,7 @@ const RegisterPage: React.FC = () => {
     } catch (error) {
       console.error('Lỗi đăng ký:', error);
 
-      if (axios.isAxiosError(error)) {
-        const resData = error.response?.data as
-          | { message?: string; data?: Record<string, string> }
-          | undefined;
-
-        const fieldErrors =
-          resData?.data && typeof resData.data === 'object'
-            ? Object.values(resData.data).join(', ')
-            : '';
-
-        toast.error(
-          fieldErrors ||
-            resData?.message ||
-            'Đăng ký thất bại. Vui lòng thử lại.'
-        );
-      } else if (error instanceof Error) {
+      if (error instanceof Error) {
         toast.error(error.message);
       } else {
         toast.error('Đã xảy ra lỗi không xác định.');

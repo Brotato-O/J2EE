@@ -10,6 +10,9 @@ import ProductsPage from '../pages/public/ProductsPage';
 import ProductDetailPage from '../pages/public/ProductDetailPage';
 import LoginPage from '../pages/public/LoginPage';
 import RegisterPage from '../pages/public/RegisterPage';
+import ForgotPasswordPage from '../pages/public/ForgotPasswordPage';
+import ResetPasswordPage from '../pages/public/ResetPasswordPage';
+import OAuth2CallbackPage from '../pages/public/OAuth2CallbackPage';
 
 // PRIVATE PAGES
 import CartPage from '../pages/public/CartPage';
@@ -57,6 +60,22 @@ export const router = createBrowserRouter([
       {
         path: 'register',
         element: <RegisterPage />,
+      },
+
+      // Quên mật khẩu & Đặt lại mật khẩu
+      {
+        path: 'forgot-password',
+        element: <ForgotPasswordPage />,
+      },
+      {
+        path: 'reset-password',
+        element: <ResetPasswordPage />,
+      },
+
+      // Callback sau khi đăng nhập Google OAuth2
+      {
+        path: 'oauth2/callback',
+        element: <OAuth2CallbackPage />,
       },
 
       // Trang kết quả thanh toán (Mock & VNPay return)

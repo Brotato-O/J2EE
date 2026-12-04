@@ -15,7 +15,8 @@ function App() {
           {/* Đặt ToastContainer ở đây để có thể gọi ở mọi nơi */}
           <ToastContainer
             position="top-right"
-            autoClose={3000}
+            autoClose={2500}
+            limit={2}
             hideProgressBar={false}
             newestOnTop={false}
             closeOnClick

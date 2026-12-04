@@ -1,25 +1,28 @@
+import { API_URL } from '../api/authApi';
 
-import axios from 'axios';
-const axiosClient = axios.create({
-  baseURL:"https://j2ee-backend-2.onrender.com",
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  timeout: 10000,
-});
-
-// Tự động gắn JWT vào request nếu đã đăng nhập
-axiosClient.interceptors.request.use(
-  (config) => {
+const axiosClient = {
+  post: async <T = unknown>(url: string, body?: unknown): Promise<{ data: T }> => {
     const token = localStorage.getItem('token');
+    const cleanUrl = url.startsWith('/') ? url : `/${url}`;
 
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    const response = await fetch(`${API_URL}${cleanUrl}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(
+        (data as { message?: string })?.message || 'Yêu cầu thất bại'
+      );
     }
 
-    return config;
+    return { data: data as T };
   },
-  (error) => Promise.reject(error),
-);
+};
 
 export default axiosClient;
