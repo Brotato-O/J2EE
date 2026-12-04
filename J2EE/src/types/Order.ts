@@ -27,3 +27,22 @@ export interface OrderResponse {
     totalPrice: number;
     items: OrderItem[];
 }
+
+export interface Order {
+    id: string;
+    date: string;
+    status: string;
+    statusText: string;
+    products: {
+        product: {
+            id: string;
+            name: string;
+            price: number;
+            imageUrl: string;
+            shortDescription: string;
+            inStock: number;
+        };
+        quantity: number;
+    }[];
+    totalAmount: string;
+}

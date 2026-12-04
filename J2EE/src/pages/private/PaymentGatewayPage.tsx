@@ -203,7 +203,7 @@ export const PaymentGatewayPage: React.FC = () => {
             const resultState: PaymentResultState = {
                 success: true,
                 paymentMethod: provider,
-                amount: order.totalPrice,
+                amount: updatedOrder.totalPrice,
                 transactionReference:
                     backendPayment?.transactionReference || transactionReference,
                 providerTransactionNo:
@@ -211,9 +211,9 @@ export const PaymentGatewayPage: React.FC = () => {
                     generateMockProviderTransactionNo(provider),
                 bankOrWallet: bankOrWalletLabel,
                 paidAt: new Date().toISOString(),
-                message: `Thanh toán qua ${provider} thành công! Đơn hàng #${order.orderId} đã được lưu vào hệ thống.`,
+                message: `Thanh toán qua ${provider} thành công! Đơn hàng #${updatedOrder.orderId} đã được lưu vào hệ thống.`,
                 dbUpdated: true,
-                order,
+                order: updatedOrder,
                 backendPayment,
             };
 

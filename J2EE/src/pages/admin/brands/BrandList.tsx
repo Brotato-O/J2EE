@@ -39,7 +39,7 @@ const getAuthHeaders = () => {
 export default function BrandList() {
     const [brands, setBrands] = useState<Brand[]>([]);
     const [page, setPage] = useState(0); // 0-based
-    const [pageSize, setPageSize] = useState(10);
+    const [pageSize] = useState(10);
     const [totalPages, setTotalPages] = useState(0);
     const [totalElements, setTotalElements] = useState(0);
     const [loading, setLoading] = useState(true);

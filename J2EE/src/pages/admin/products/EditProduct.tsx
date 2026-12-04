@@ -13,15 +13,6 @@ interface ProductVariant {
     sku: string | null;
 }
 
-interface VariantRequest {
-    id: number | null;
-    colorId: number;
-    sizeId: number;
-    price: number;
-    stockQuantity: number;
-    sku: string;
-}
-
 interface Product {
     id: number;
     name: string;
