@@ -61,7 +61,7 @@ export default function CategoryList() {
             setError("");
 
             const response = await fetch(
-                `http://localhost:8080/api/v1/categories?page=${pageNum}&size=${size}`,
+                `https://j2ee-backend-2.onrender.com/api/v1/categories?page=${pageNum}&size=${size}`,
                 { headers: getAuthHeaders() }
             );
 
@@ -140,8 +140,8 @@ export default function CategoryList() {
             setSaving(true);
             const isEdit = !!editingCategory;
             const url = isEdit
-                ? `http://localhost:8080/api/v1/categories/${editingCategory!.id}`
-                : `http://localhost:8080/api/v1/categories`;
+                ? `https://j2ee-backend-2.onrender.com/api/v1/categories/${editingCategory!.id}`
+                : `https://j2ee-backend-2.onrender.com/api/v1/categories`;
 
             const response = await fetch(url, {
                 method: isEdit ? "PUT" : "POST",
@@ -184,7 +184,7 @@ export default function CategoryList() {
 
         try {
             const response = await fetch(
-                `http://localhost:8080/api/v1/categories/${category.id}`,
+                `https://j2ee-backend-2.onrender.com/api/v1/categories/${category.id}`,
                 {
                     method: "DELETE",
                     headers: getAuthHeaders(),

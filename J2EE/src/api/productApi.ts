@@ -1,6 +1,6 @@
 import type { Product, ProductVariant } from '../types/Product';
-const API_URL = 'http://localhost:8080/api/v1/products';
-const BASE_URL = 'http://localhost:8080';
+const API_URL = 'https://j2ee-backend-2.onrender.com/api/v1/products';
+const BASE_URL = 'https://j2ee-backend-2.onrender.com';
 export interface BackendProduct {
     id: number;
     name: string;

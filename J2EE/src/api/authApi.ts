@@ -17,7 +17,7 @@ export interface AdminLoginResponse {
     };
 }
 
-const API_URL = "http://localhost:8080";
+const API_URL = "https://j2ee-backend-2.onrender.com";
 
 export const loginAdmin = async (
     data: AdminLoginRequest

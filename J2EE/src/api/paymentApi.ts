@@ -1,6 +1,6 @@
 import type { OrderRequest } from "./orderApi";
 
-const API_URL = "http://localhost:8080/api/v1/payments";
+const API_URL = "https://j2ee-backend-2.onrender.com/api/v1/payments";
 
 const getAuthHeaders = () => {
     const token = localStorage.getItem("token");

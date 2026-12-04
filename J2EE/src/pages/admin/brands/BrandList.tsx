@@ -64,7 +64,7 @@ export default function BrandList() {
             setError("");
 
             const response = await fetch(
-                `http://localhost:8080/api/v1/brands?page=${pageNum}&size=${size}&sort=id,desc`,
+                `https://j2ee-backend-2.onrender.com/api/v1/brands?page=${pageNum}&size=${size}&sort=id,desc`,
                 { headers: getAuthHeaders() }
             );
 
@@ -150,8 +150,8 @@ export default function BrandList() {
             setSaving(true);
             const isEdit = Boolean(editingBrand);
             const url = isEdit
-                ? `http://localhost:8080/api/v1/brands/${editingBrand!.id}`
-                : `http://localhost:8080/api/v1/brands`;
+                ? `https://j2ee-backend-2.onrender.com/api/v1/brands/${editingBrand!.id}`
+                : `https://j2ee-backend-2.onrender.com/api/v1/brands`;
             const method = isEdit ? "PUT" : "POST";
 
             const payload = {
@@ -196,7 +196,7 @@ export default function BrandList() {
         }
 
         try {
-            const res = await fetch(`http://localhost:8080/api/v1/brands/${id}`, {
+            const res = await fetch(`https://j2ee-backend-2.onrender.com/api/v1/brands/${id}`, {
                 method: "DELETE",
                 headers: getAuthHeaders(),
             });
