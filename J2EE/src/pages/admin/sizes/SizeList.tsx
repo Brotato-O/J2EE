@@ -60,7 +60,7 @@ export default function SizeList() {
             setError("");
 
             const response = await fetch(
-                `https://j2ee-backend-2.onrender.com/api/v1/sizes?page=${pageNum}&size=${pageSize}`,
+                `http://localhost:8080/api/v1/sizes?page=${pageNum}&size=${pageSize}`,
                 { headers: getAuthHeaders() }
             );
 
@@ -123,8 +123,8 @@ export default function SizeList() {
 
             const isEdit = !!editingSize;
             const url = isEdit
-                ? `https://j2ee-backend-2.onrender.com/api/v1/sizes/${editingSize!.id}`
-                : `https://j2ee-backend-2.onrender.com/api/v1/sizes`;
+                ? `http://localhost:8080/api/v1/sizes/${editingSize!.id}`
+                : `http://localhost:8080/api/v1/sizes`;
 
             const response = await fetch(url, {
                 method: isEdit ? "PUT" : "POST",
@@ -156,7 +156,7 @@ export default function SizeList() {
 
         try {
             const response = await fetch(
-                `https://j2ee-backend-2.onrender.com/api/v1/sizes/${size.id}`,
+                `http://localhost:8080/api/v1/sizes/${size.id}`,
                 { method: "DELETE", headers: getAuthHeaders() }
             );
 

@@ -96,7 +96,7 @@ export default function ProductList() {
             }
 
             const response = await fetch(
-                `https://j2ee-backend-2.onrender.com/api/v1/products?page=0&size=1000&sort=id,desc`,
+                `http://localhost:8080/api/v1/products?page=0&size=1000&sort=id,desc`,
                 {
                     headers,
                 }
@@ -237,7 +237,7 @@ export default function ProductList() {
             }
 
             const response = await fetch(
-                `https://j2ee-backend-2.onrender.com/api/v1/products/${id}`,
+                `http://localhost:8080/api/v1/products/${id}`,
                 {
                     method: "DELETE",
                     headers,
@@ -736,7 +736,7 @@ export default function ProductList() {
                                                             "http"
                                                         )
                                                             ? product.image
-                                                            : `https://j2ee-backend-2.onrender.com/${product.image}`
+                                                            : `http://localhost:8080/${product.image}`
                                                     }
                                                     alt={
                                                         product.name
@@ -901,7 +901,7 @@ export default function ProductList() {
                                     selectedProduct.image
                                         ? selectedProduct.image.startsWith("http")
                                             ? selectedProduct.image
-                                            : `https://j2ee-backend-2.onrender.com/uploads/${selectedProduct.image}`
+                                            : `http://localhost:8080/uploads/${selectedProduct.image}`
                                         : "https://placehold.co/120x120?text=No+Image"
                                 }
                                 alt={selectedProduct.name}

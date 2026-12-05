@@ -64,7 +64,7 @@ export default function UserList() {
                 throw new Error("Không tìm thấy token đăng nhập");
             }
 
-            const url = `https://j2ee-backend-2.onrender.com/api/v1/users?page=0&size=1000`;
+            const url = `http://localhost:8080/api/v1/users?page=0&size=1000`;
 
             const response = await fetch(url, {
                 method: "GET",
@@ -139,7 +139,7 @@ export default function UserList() {
             const token = localStorage.getItem("adminToken");
 
             const response = await fetch(
-                `https://j2ee-backend-2.onrender.com/api/v1/users/${id}`,
+                `http://localhost:8080/api/v1/users/${id}`,
                 {
                     method: "GET",
                     headers: {
@@ -209,7 +209,7 @@ export default function UserList() {
             const token = localStorage.getItem("adminToken");
 
             const response = await fetch(
-                `https://j2ee-backend-2.onrender.com/api/v1/users/${editingUser.id}`,
+                `http://localhost:8080/api/v1/users/${editingUser.id}`,
                 {
                     method: "PUT",
                     headers: {

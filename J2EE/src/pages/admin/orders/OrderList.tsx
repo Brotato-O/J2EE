@@ -131,7 +131,7 @@ export default function OrderList() {
         await Promise.all(
             orderList.map(async (o) => {
                 try {
-                    const res = await fetch(`https://j2ee-backend-2.onrender.com/api/v1/fulfillments/orders/${o.orderId}/shipment`, {
+                    const res = await fetch(`http://localhost:8080/api/v1/fulfillments/orders/${o.orderId}/shipment`, {
                         headers: getAuthHeaders(),
                     });
                     if (res.ok) {
@@ -157,7 +157,7 @@ export default function OrderList() {
             setLoading(true);
             setError("");
 
-            let url = `https://j2ee-backend-2.onrender.com/api/v1/orders?page=${pageNum}&size=${pageSize}`;
+            let url = `http://localhost:8080/api/v1/orders?page=${pageNum}&size=${pageSize}`;
             if (status) url += `&status=${encodeURIComponent(status)}`;
 
             const response = await fetch(url, { headers: getAuthHeaders() });
@@ -228,7 +228,7 @@ export default function OrderList() {
             setUpdateLoading(true);
 
             const response = await fetch(
-                `https://j2ee-backend-2.onrender.com/api/v1/orders/${updatingOrder.orderId}/status`,
+                `http://localhost:8080/api/v1/orders/${updatingOrder.orderId}/status`,
                 {
                     method: "PUT",
                     headers: getAuthHeaders(),
@@ -266,7 +266,7 @@ export default function OrderList() {
 
         try {
             setActionLoading((prev) => ({ ...prev, [orderId]: true }));
-            const res = await fetch(`https://j2ee-backend-2.onrender.com/api/v1/fulfillments/orders/${orderId}/shipment`, {
+            const res = await fetch(`http://localhost:8080/api/v1/fulfillments/orders/${orderId}/shipment`, {
                 method: "POST",
                 headers: getAuthHeaders(),
             });
@@ -301,7 +301,7 @@ export default function OrderList() {
             const now = new Date();
             const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
 
-            const res = await fetch(`https://j2ee-backend-2.onrender.com/api/v1/fulfillments/webhooks/ghn`, {
+            const res = await fetch(`http://localhost:8080/api/v1/fulfillments/webhooks/ghn`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",

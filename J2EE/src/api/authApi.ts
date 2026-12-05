@@ -46,7 +46,7 @@ const resolveApiBaseUrl = (): string => {
     if (envUrl) {
         return envUrl.replace(/\/+$/, "");
     }
-    return "https://j2ee-backend-2.onrender.com";
+    return "http://localhost:8080";
 };
 
 export const API_URL = resolveApiBaseUrl();

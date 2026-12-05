@@ -69,7 +69,7 @@ export default function SupplierList() {
             setError("");
 
             const response = await fetch(
-                `https://j2ee-backend-2.onrender.com/api/v1/suppliers?page=${pageNum}&size=${size}&sort=id,desc`,
+                `http://localhost:8080/api/v1/suppliers?page=${pageNum}&size=${size}&sort=id,desc`,
                 { headers: getAuthHeaders() }
             );
 
@@ -165,8 +165,8 @@ export default function SupplierList() {
             setSaving(true);
             const isEdit = !!editingSupplier;
             const url = isEdit
-                ? `https://j2ee-backend-2.onrender.com/api/v1/suppliers/${editingSupplier!.id}`
-                : `https://j2ee-backend-2.onrender.com/api/v1/suppliers`;
+                ? `http://localhost:8080/api/v1/suppliers/${editingSupplier!.id}`
+                : `http://localhost:8080/api/v1/suppliers`;
 
             const payload = {
                 name: formData.name.trim(),
@@ -216,7 +216,7 @@ export default function SupplierList() {
 
         try {
             const response = await fetch(
-                `https://j2ee-backend-2.onrender.com/api/v1/suppliers/${supplier.id}`,
+                `http://localhost:8080/api/v1/suppliers/${supplier.id}`,
                 {
                     method: "DELETE",
                     headers: getAuthHeaders(),

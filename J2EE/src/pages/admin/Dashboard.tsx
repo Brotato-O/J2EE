@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const API_BASE = "https://j2ee-backend-2.onrender.com/api/v1";
+const API_BASE = "http://localhost:8080/api/v1";
 
 interface DashboardStats {
     totalProducts: number;

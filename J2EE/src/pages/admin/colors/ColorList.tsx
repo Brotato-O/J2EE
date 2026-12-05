@@ -62,7 +62,7 @@ export default function ColorList() {
             setError("");
 
             const response = await fetch(
-                `https://j2ee-backend-2.onrender.com/api/v1/colors?page=${pageNum}&size=${pageSize}`,
+                `http://localhost:8080/api/v1/colors?page=${pageNum}&size=${pageSize}`,
                 { headers: getAuthHeaders() }
             );
 
@@ -127,8 +127,8 @@ export default function ColorList() {
 
             const isEdit = !!editingColor;
             const url = isEdit
-                ? `https://j2ee-backend-2.onrender.com/api/v1/colors/${editingColor!.id}`
-                : `https://j2ee-backend-2.onrender.com/api/v1/colors`;
+                ? `http://localhost:8080/api/v1/colors/${editingColor!.id}`
+                : `http://localhost:8080/api/v1/colors`;
 
             const response = await fetch(url, {
                 method: isEdit ? "PUT" : "POST",
@@ -160,7 +160,7 @@ export default function ColorList() {
 
         try {
             const response = await fetch(
-                `https://j2ee-backend-2.onrender.com/api/v1/colors/${color.id}`,
+                `http://localhost:8080/api/v1/colors/${color.id}`,
                 { method: "DELETE", headers: getAuthHeaders() }
             );
 

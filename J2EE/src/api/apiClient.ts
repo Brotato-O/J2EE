@@ -1,4 +1,4 @@
-const API_URL = "https://j2ee-backend-2.onrender.com";
+const API_URL = "http://localhost:8080";
 
 export const apiRequest = async (
     endpoint: string,

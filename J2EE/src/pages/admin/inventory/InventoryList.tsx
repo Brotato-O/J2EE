@@ -69,7 +69,7 @@ export default function InventoryList() {
             setError(null);
 
             // Lấy toàn bộ sản phẩm (kích thước trang lớn để lấy đủ SKU)
-            const response = await fetch("https://j2ee-backend-2.onrender.com/api/v1/products?page=0&size=1000", {
+            const response = await fetch("http://localhost:8080/api/v1/products?page=0&size=1000", {
                 headers: getAuthHeaders(),
             });
 

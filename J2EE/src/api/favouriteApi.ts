@@ -1,6 +1,6 @@
 import { mapProduct, type BackendProduct, type CatalogItem } from './productApi';
 
-const API_URL = 'https://j2ee-backend-2.onrender.com/api/v1/favourites';
+const API_URL = 'http://localhost:8080/api/v1/favourites';
 
 interface ApiResponse<T> {
   code: number;

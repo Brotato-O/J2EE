@@ -96,7 +96,7 @@ export default function EditProduct() {
                 }
 
                 const response = await fetch(
-                    `https://j2ee-backend-2.onrender.com/api/v1/products/${id}`,
+                    `http://localhost:8080/api/v1/products/${id}`,
                     {
 
                         method: "GET",
@@ -163,10 +163,10 @@ export default function EditProduct() {
 
                 // Tải danh sách màu sắc và kích thước để ánh xạ tên và tự động sinh SKU
                 const [colorRes, sizeRes] = await Promise.all([
-                    fetch("https://j2ee-backend-2.onrender.com/api/v1/colors?page=0&size=100", {
+                    fetch("http://localhost:8080/api/v1/colors?page=0&size=100", {
                         headers: { "Content-Type": "application/json", Authorization: `${tokenType} ${token}` },
                     }),
-                    fetch("https://j2ee-backend-2.onrender.com/api/v1/sizes?page=0&size=100", {
+                    fetch("http://localhost:8080/api/v1/sizes?page=0&size=100", {
                         headers: { "Content-Type": "application/json", Authorization: `${tokenType} ${token}` },
                     }),
                 ]);
@@ -295,7 +295,7 @@ export default function EditProduct() {
             // GỌI API UPDATE
             // ==============================
             const response = await fetch(
-                `https://j2ee-backend-2.onrender.com/api/v1/products/${id}`,
+                `http://localhost:8080/api/v1/products/${id}`,
                 {
                     method: "PUT",
 
